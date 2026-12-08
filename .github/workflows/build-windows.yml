@@ -4106,17 +4106,19 @@ jobs:
           } catch { Write-Warning "mpv download warning: $_" }
           try {
             try {
-              Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full.zip" -OutFile "ffmpeg.zip" -TimeoutSec 180
+              Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full-shared.7z" -OutFile "ffmpeg.7z" -TimeoutSec 180
+              7z x ffmpeg.7z -o"ffmpeg_tmp" -y | Out-Null
             } catch {
-              Write-Warning "gyan.dev mirror failed, switching to BtbN GitHub Releases..."
-              Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -OutFile "ffmpeg.zip" -TimeoutSec 180
+              Write-Warning "gyan.dev shared mirror failed, switching to BtbN shared GitHub Releases..."
+              Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl-shared.zip" -OutFile "ffmpeg.zip" -TimeoutSec 180
+              Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
             }
-            Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
             $ffp = Get-ChildItem -Path "ffmpeg_tmp" -Filter "ffprobe.exe" -Recurse | Select-Object -First 1
             $ffm = Get-ChildItem -Path "ffmpeg_tmp" -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
             if ($ffp) { Copy-Item $ffp.FullName -Destination "resources/mpv/ffprobe.exe" -Force }
             if ($ffm) { Copy-Item $ffm.FullName -Destination "resources/mpv/ffmpeg.exe" -Force }
-            Remove-Item -Recurse -Force "ffmpeg.zip", "ffmpeg_tmp" -ErrorAction SilentlyContinue
+            Get-ChildItem -Path "ffmpeg_tmp" -Filter "*.dll" -Recurse | ForEach-Object { Copy-Item $_.FullName -Destination (Join-Path "resources/mpv" $_.Name) -Force }
+            Remove-Item -Recurse -Force "ffmpeg.7z", "ffmpeg.zip", "ffmpeg_tmp" -ErrorAction SilentlyContinue
           } catch { Write-Error "FFmpeg download failed: $_"; exit 1 }
           if (-not (Test-Path "resources/mpv/ffmpeg.exe") -or -not (Test-Path "resources/mpv/ffprobe.exe")) {
             Write-Error "FATAL: ffmpeg.exe or ffprobe.exe missing from resources/mpv!"
